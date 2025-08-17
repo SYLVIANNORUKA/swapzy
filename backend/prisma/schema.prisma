@@ -1,0 +1,231 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                 String   @id @default(cuid())
+  email              String   @unique
+  password           String
+  phone              String?
+  fullName           String   @map("full_name")
+  bankAccountName    String?  @map("bank_account_name")
+  bankAccountNumber  String?  @map("bank_account_number")
+  bankCode           String?  @map("bank_code")
+  walletAddress      String?  @map("wallet_address")
+  kycStatus          KycStatus @default(PENDING) @map("kyc_status")
+  isActive           Boolean  @default(true) @map("is_active")
+  emailVerified      Boolean  @default(false) @map("email_verified")
+  isVendor           Boolean  @default(false) @map("is_vendor")
+  paystackCustomerId Int?     @map("paystack_customer_id")
+  paystackCustomerCode String? @map("paystack_customer_code")
+  otpCode            String?  @map("otp_code")
+  otpExpiresAt       DateTime? @map("otp_expires_at")
+  otpAttempts        Int      @default(0) @map("otp_attempts")
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  vendor             Vendor?
+  buyTransactions    Transaction[] @relation("BuyerTransactions")
+  sellTransactions   Transaction[] @relation("SellerTransactions")
+  notifications      Notification[]
+  userAccounts       UserAccount[]
+
+  @@map("users")
+}
+
+model Vendor {
+  id                 String       @id @default(cuid())
+  userId             String       @unique @map("user_id")
+  businessName       String?      @map("business_name")
+  strkRatePerNaira   Float?       @map("strk_rate_per_naira")
+  minAmount          Float?       @map("min_amount")
+  maxAmount          Float?       @map("max_amount")
+  approvalStatus     ApprovalStatus @default(PENDING) @map("approval_status")
+  reputationScore    Float        @default(0) @map("reputation_score")
+  totalTransactions  Int          @default(0) @map("total_transactions")
+  isActive           Boolean      @default(true) @map("is_active")
+  paystackAccountNumber String?   @map("paystack_account_number")
+  paystackAccountName String?     @map("paystack_account_name")
+  paystackBankName   String?      @map("paystack_bank_name")
+  paystackBankId     Int?         @map("paystack_bank_id")
+  paystackAccountId  Int?         @map("paystack_account_id")
+  createdAt          DateTime     @default(now()) @map("created_at")
+  updatedAt          DateTime     @updatedAt @map("updated_at")
+
+  // Relations
+  user               User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions       Transaction[]
+  listings           Listing[]
+
+  @@map("vendors")
+}
+
+model Listing {
+  id                 String          @id @default(cuid())
+  vendorId           String          @map("vendor_id")
+  orderType          OrderType       @map("order_type")
+  rate               Float           // Vendor's rate per USD to NGN
+  minAmount          Float           @map("min_amount") // Minimum amount in NGN
+  maxAmount          Float           @map("max_amount") // Maximum amount in NGN
+  isActive           Boolean         @default(true) @map("is_active")
+  createdAt          DateTime        @default(now()) @map("created_at")
+  updatedAt          DateTime        @updatedAt @map("updated_at")
+
+  // Relations
+  vendor             Vendor          @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  transactions       Transaction[]
+
+  @@map("listings")
+}
+
+model UserAccount {
+  id                 String       @id @default(cuid())
+  userId             String       @map("user_id")
+  accountName        String       @map("account_name")
+  accountNumber      String       @map("account_number")
+  bankName           String       @map("bank_name")
+  bankCode           String       @map("bank_code")
+  accountType        AccountType  @default(PERSONAL) @map("account_type")
+  isDefault          Boolean      @default(false) @map("is_default")
+  isActive           Boolean      @default(true) @map("is_active")
+  createdAt          DateTime     @default(now()) @map("created_at")
+  updatedAt          DateTime     @updatedAt @map("updated_at")
+
+  // Relations
+  user               User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_accounts")
+}
+
+model Transaction {
+  id                     String            @id @default(cuid())
+  type                   TransactionType
+  amountStrk             Float             @map("amount_strk")
+  amountNgn              Float             @map("amount_ngn")
+  rate                   Float
+  buyerId                String?           @map("buyer_id")
+  sellerId               String?           @map("seller_id")
+  vendorId               String            @map("vendor_id")
+  listingId              String?           @map("listing_id")
+  status                 TransactionStatus @default(PENDING)
+  virtualAccountNumber   String?           @map("virtual_account_number")
+  paymentReference       String?           @map("payment_reference")
+  strkTransactionHash    String?           @map("strk_transaction_hash")
+  paymentExpiresAt       DateTime?         @map("payment_expires_at")
+  completedAt            DateTime?         @map("completed_at")
+  createdAt              DateTime          @default(now()) @map("created_at")
+  updatedAt              DateTime          @updatedAt @map("updated_at")
+
+  // Relations
+  buyer                  User?             @relation("BuyerTransactions", fields: [buyerId], references: [id])
+  seller                 User?             @relation("SellerTransactions", fields: [sellerId], references: [id])
+  vendor                 Vendor            @relation(fields: [vendorId], references: [id])
+  listing                Listing?          @relation(fields: [listingId], references: [id])
+  payments               Payment[]
+
+  @@map("transactions")
+}
+
+model Payment {
+  id                     String        @id @default(cuid())
+  transactionId          String        @map("transaction_id")
+  paystackReference      String        @unique @map("paystack_reference")
+  amount                 Float
+  currency               String        @default("NGN")
+  status                 PaymentStatus @default(PENDING)
+  paidAt                 DateTime?     @map("paid_at")
+  createdAt              DateTime      @default(now()) @map("created_at")
+  updatedAt              DateTime      @updatedAt @map("updated_at")
+
+  // Relations
+  transaction            Transaction   @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+
+  @@map("payments")
+}
+
+model Notification {
+  id                     String              @id @default(cuid())
+  userId                 String              @map("user_id")
+  type                   NotificationType
+  title                  String
+  message                String
+  isRead                 Boolean             @default(false) @map("is_read")
+  data                   Json?               // Additional data for the notification
+  createdAt              DateTime            @default(now()) @map("created_at")
+
+  // Relations
+  user                   User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notifications")
+}
+
+// Enums
+enum KycStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum TransactionType {
+  BUY
+  SELL
+}
+
+enum OrderType {
+  BUY
+  SELL
+}
+
+enum AccountType {
+  PERSONAL
+  BUSINESS
+}
+
+enum TransactionStatus {
+  PENDING
+  APPROVED
+  PAYMENT_PENDING
+  PAYMENT_CONFIRMED
+  STRK_PENDING
+  STRK_CONFIRMED
+  COMPLETED
+  CANCELLED
+  EXPIRED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  CANCELLED
+}
+
+enum NotificationType {
+  TRANSACTION_CREATED
+  TRANSACTION_APPROVED
+  PAYMENT_RECEIVED
+  PAYMENT_CONFIRMED
+  STRK_RECEIVED
+  STRK_CONFIRMED
+  TRANSACTION_COMPLETED
+  TRANSACTION_CANCELLED
+  SYSTEM_NOTIFICATION
+}

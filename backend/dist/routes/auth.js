@@ -1,0 +1,21 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+const express_1 = require("express");
+const authController_1 = require("../controllers/authController");
+const validation_1 = require("../middleware/validation");
+const rateLimiter_1 = require("../middleware/rateLimiter");
+const auth_1 = require("../middleware/auth");
+const router = (0, express_1.Router)();
+router.use('/verify-otp', rateLimiter_1.authLimiter);
+router.use('/resend-otp', rateLimiter_1.authLimiter);
+router.use('/refresh', rateLimiter_1.authLimiter);
+router.post('/register', validation_1.validateRegister, authController_1.authController.register);
+router.post('/login', validation_1.validateLogin, authController_1.authController.login);
+router.post('/verify-otp', authController_1.authController.verifyOTP);
+router.post('/resend-otp', authController_1.authController.resendOTP);
+router.post('/refresh', authController_1.authController.refresh);
+router.post('/logout', authController_1.authController.logout);
+router.get('/profile', auth_1.authenticateToken, authController_1.authController.getProfile);
+router.put('/profile', auth_1.authenticateToken, authController_1.authController.updateProfile);
+exports.default = router;
+//# sourceMappingURL=auth.js.map
