@@ -2,6 +2,12 @@
 
 A modern peer-to-peer exchange platform for trading STRK tokens with Nigerian Naira, built with Next.js, Node.js, and Starknet.js.
 
+Live website : https://swapzy-ngn.vercel.app/
+
+Pitch slide : https://drive.google.com/file/d/1rHy3QZhr3BOcyAmFboTXetTpbr_GKca-/view?usp=sharing
+
+Demo video : https://drive.google.com/file/d/10uYLIXuW7lcoW65JX8McNpNBO_PlOUFm/view?usp=sharing
+
 ## 🚀 Features
 
 - **Secure P2P Trading**: Direct trading between users and verified vendors
